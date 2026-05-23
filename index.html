@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Adobe Stock Trend Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+:root{
+  --bg:#0D0F14;
+  --bg2:#13161E;
+  --bg3:#1A1E2A;
+  --border:#252A38;
+  --border2:#2E3448;
+  --text:#E8EAF0;
+  --text2:#8B90A4;
+  --text3:#545870;
+  --blue:#4D7EFF;
+  --blue-dim:#1E2D5A;
+  --green:#3DD68C;
+  --green-dim:#0F3D25;
+  --amber:#F5A623;
+  --amber-dim:#3D2A0A;
+  --red:#FF5B5B;
+  --red-dim:#3D1515;
+  --purple:#A78BFA;
+  --purple-dim:#251D4A;
+  --coral:#FF7B6B;
+  --coral-dim:#3D1E1A;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+  --r:8px;--rl:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh;line-height:1.6}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Layout */
+.app{max-width:1100px;margin:0 auto;padding:2rem 1.5rem}
+
+/* Header */
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2rem;gap:1rem;flex-wrap:wrap}
+.header-left{}
+.header-badge{display:inline-flex;align-items:center;gap:6px;background:var(--blue-dim);border:1px solid #2A3F7A;border-radius:20px;padding:3px 10px;font-size:11px;color:var(--blue);font-family:var(--mono);margin-bottom:10px}
+.header-badge span{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+h1{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.5px}
+h1 span{color:var(--blue)}
+.header-sub{font-size:13px;color:var(--text2);margin-top:4px}
+
+/* Controls panel */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-bottom:1.25rem}
+.panel-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.75rem}
+
+/* Chips */
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+.chip{padding:5px 13px;border-radius:20px;border:1px solid var(--border2);font-size:12px;cursor:pointer;color:var(--text2);background:transparent;transition:all .15s;font-family:var(--font)}
+.chip:hover{border-color:#3D4460;color:var(--text)}
+.chip.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.cv{background:var(--green-dim);border-color:#1A5C36;color:var(--green)}
+.chip.ci{background:var(--purple-dim);border-color:#3D2E7A;color:var(--purple)}
+.chip.cp{background:var(--coral-dim);border-color:#5C2A22;color:var(--coral)}
+.chip.cvd{background:#2A1535;border-color:#4A2060;color:#D4A4FF}
+
+/* Input row */
+.input-row{display:flex;gap:8px;flex-wrap:wrap}
+.txt-input{flex:1;min-width:180px;padding:8px 12px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:border-color .15s}
+.txt-input:focus{border-color:var(--blue)}
+.txt-input::placeholder{color:var(--text3)}
+.btn{padding:8px 16px;border-radius:var(--r);border:1px solid;font-size:13px;cursor:pointer;font-family:var(--font);font-weight:500;transition:all .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-primary:hover{background:#3A6AEE}
+.btn-surprise{background:var(--amber-dim);border-color:#5C3E10;color:var(--amber)}
+.btn-surprise:hover{background:#4A3010}
+.btn-ghost{background:transparent;border-color:var(--border2);color:var(--text2)}
+.btn-ghost:hover{border-color:#3D4460;color:var(--text)}
+.btn-csv{background:var(--green-dim);border-color:#1A5C36;color:var(--green)}
+.btn-csv:hover{background:#0D3020}
+.btn-csv:disabled{opacity:.4;cursor:not-allowed}
+
+/* Surprise banner */
+.s-banner{background:var(--amber-dim);border:1px solid #5C3E10;border-radius:var(--r);padding:9px 14px;margin-bottom:1rem;display:none;align-items:center;gap:10px;font-size:13px;color:#C8831A}
+.s-banner.show{display:flex}
+.s-banner strong{color:var(--amber)}
+
+/* Metrics */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+@media(max-width:640px){.metrics-grid{grid-template-columns:repeat(2,1fr)}}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1rem;cursor:pointer;transition:border-color .15s}
+.mc:hover{border-color:var(--border2)}
+.mc-icon{font-size:16px;margin-bottom:6px}
+.mc-label{font-size:11px;color:var(--text3);margin-bottom:4px;font-family:var(--mono)}
+.mc-val{font-size:22px;font-weight:600;color:var(--text)}
+.mc-action{font-size:11px;color:var(--blue);margin-top:5px;display:flex;align-items:center;gap:3px}
+
+/* Chart */
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-bottom:1.25rem}
+.chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem}
+.chart-title{font-size:13px;font-weight:500;color:var(--text)}
+.legend-row{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text2)}
+.li{display:flex;align-items:center;gap:4px}
+.ld{width:9px;height:9px;border-radius:2px}
+
+/* CSV section */
+.csv-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-bottom:1.25rem}
+.csv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.75rem}
+.csv-title{font-size:13px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:8px}
+.csv-options{display:flex;gap:8px;flex-wrap:wrap}
+.csv-check{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);cursor:pointer}
+.csv-check input{accent-color:var(--blue)}
+.csv-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Tabs */
+.tab-row{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.25rem}
+.tab{padding:8px 16px;font-size:12px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;font-weight:500}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* Table */
+.tbl-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:1.25rem}
+.tbl-head{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.tbl-head-t{font-size:12px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+th{padding:8px 14px;text-align:left;font-weight:500;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg3);white-space:nowrap;font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em}
+td{padding:8px 14px;color:var(--text2);border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background .1s}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#171B26}
+td.kw-cell{color:var(--text);font-weight:500}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:600;font-family:var(--mono);letter-spacing:.02em}
+.bh{background:var(--green-dim);color:var(--green)}
+.bm{background:var(--amber-dim);color:var(--amber)}
+.bl{background:var(--red-dim);color:var(--red)}
+.bcat-vector{background:var(--green-dim);color:var(--green)}
+.bcat-illustration{background:var(--purple-dim);color:var(--purple)}
+.bcat-photo{background:var(--coral-dim);color:var(--coral)}
+.bcat-video{background:#2A1535;color:#D4A4FF}
+
+/* Score bar */
+.sbar{height:4px;border-radius:2px;background:var(--bg3);overflow:hidden;margin-top:3px;min-width:60px}
+.sf{height:100%;border-radius:2px;transition:width .3s}
+
+/* Links */
+.alink{color:var(--blue);font-size:11px;display:inline-flex;align-items:center;gap:3px;font-family:var(--mono)}
+.alink:hover{text-decoration:underline}
+
+/* Empty */
+.empty{text-align:center;padding:2rem;color:var(--text3);font-size:13px}
+
+/* Trend */
+.t-up{color:var(--green)}
+.t-dn{color:var(--red)}
+.t-fl{color:var(--text3)}
+
+/* Toast */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#1A1E2A;border:1px solid var(--green);border-radius:var(--r);padding:10px 16px;font-size:13px;color:var(--green);display:none;align-items:center;gap:8px;z-index:999;animation:fadeIn .2s ease}
+.toast.show{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Footer */
+.footer{text-align:center;padding:2rem 0 1rem;font-size:11px;color:var(--text3);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="header-badge"><span></span>LIVE TRACKER</div>
+      <h1>Adobe Stock <span>Trend</span> Tracker</h1>
+      <div class="header-sub">Generate demand data · Validate by niche · Export to CSV · Direct Adobe Stock links</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="panel">
+    <div class="panel-title">Content type</div>
+    <div class="chip-row" id="catChips">
+      <div class="chip active" data-cat="all">All types</div>
+      <div class="chip" data-cat="vector">Vector</div>
+      <div class="chip" data-cat="illustration">Illustration</div>
+      <div class="chip" data-cat="photo">Photo</div>
+      <div class="chip" data-cat="video">Video</div>
+    </div>
+    <div class="panel-title">Niche / keyword</div>
+    <div class="input-row">
+      <input class="txt-input" id="nicheInput" placeholder="e.g. nature, business, abstract, food..."/>
+      <button class="btn btn-primary" onclick="generateData()"><i class="fa-solid fa-rotate"></i> Generate</button>
+      <button class="btn btn-surprise" onclick="surpriseMe()"><i class="fa-solid fa-wand-magic-sparkles"></i> Surprise me</button>
+      <button class="btn btn-ghost" onclick="clearData()"><i class="fa-solid fa-xmark"></i> Clear</button>
+    </div>
+  </div>
+
+  <!-- Surprise banner -->
+  <div class="s-banner" id="surpriseBanner">
+    <i class="fa-solid fa-stars"></i>
+    <span>Surprise niche: <strong id="surpriseKw"></strong> — randomized across all 4 categories</span>
+  </div>
+
+  <!-- Metrics -->
+  <div class="metrics-grid">
+    <div class="mc" onclick="jumpTab('demand')">
+      <div class="mc-icon">📊</div>
+      <div class="mc-label">TOTAL KEYWORDS</div>
+      <div class="mc-val" id="m-total">—</div>
+      <a class="mc-action" href="https://stock.adobe.com/search" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px"></i> Browse Adobe Stock</a>
+    </div>
+    <div class="mc" onclick="jumpTab('demand')">
+      <div class="mc-icon">📈</div>
+      <div class="mc-label">AVG DEMAND</div>
+      <div class="mc-val" id="m-demand">—</div>
+      <div class="mc-action" style="cursor:pointer"><i class="fa-solid fa-arrow-right" style="font-size:9px"></i> View demand table</div>
+    </div>
+    <div class="mc" onclick="jumpTab('opportunity')">
+      <div class="mc-icon">⚡</div>
+      <div class="mc-label">HIGH OPPORTUNITY</div>
+      <div class="mc-val" id="m-opp">—</div>
+      <div class="mc-action" style="cursor:pointer"><i class="fa-solid fa-arrow-right" style="font-size:9px"></i> View opportunities</div>
+    </div>
+    <div class="mc" onclick="jumpTab('competition')">
+      <div class="mc-icon">🎯</div>
+      <div class="mc-label">AVG COMPETITION</div>
+      <div class="mc-val" id="m-comp">—</div>
+      <div class="mc-action" style="cursor:pointer"><i class="fa-solid fa-arrow-right" style="font-size:9px"></i> View competition</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-wrap">
+    <div class="chart-head">
+      <div class="chart-title">Demand vs competition scatter — ideal: top-left quadrant</div>
+      <div class="legend-row" id="chartLegend"></div>
+    </div>
+    <div style="position:relative;width:100%;height:240px">
+      <canvas id="scatterChart" role="img" aria-label="Scatter plot of demand score vs competition level">No data yet.</canvas>
+    </div>
+  </div>
+
+  <!-- CSV Batch Download -->
+  <div class="csv-panel" id="csvPanel">
+    <div class="csv-head">
+      <div class="csv-title"><i class="fa-solid fa-file-csv" style="color:var(--green)"></i> Batch CSV export</div>
+      <div class="csv-options">
+        <label class="csv-check"><input type="checkbox" id="chk-demand" checked> Demand</label>
+        <label class="csv-check"><input type="checkbox" id="chk-competition" checked> Competition</label>
+        <label class="csv-check"><input type="checkbox" id="chk-opportunity" checked> Opportunity</label>
+        <label class="csv-check"><input type="checkbox" id="chk-links" checked> Adobe Stock links</label>
+      </div>
+    </div>
+    <div class="csv-actions">
+      <button class="btn btn-csv" id="btn-dl-all" onclick="downloadAll()" disabled><i class="fa-solid fa-download"></i> Download all (ZIP)</button>
+      <button class="btn btn-csv" id="btn-dl-demand" onclick="downloadCSV('demand')" disabled><i class="fa-solid fa-file-arrow-down"></i> Demand.csv</button>
+      <button class="btn btn-csv" id="btn-dl-comp" onclick="downloadCSV('competition')" disabled><i class="fa-solid fa-file-arrow-down"></i> Competition.csv</button>
+      <button class="btn btn-csv" id="btn-dl-opp" onclick="downloadCSV('opportunity')" disabled><i class="fa-solid fa-file-arrow-down"></i> Opportunity.csv</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-row" id="tabRow">
+    <div class="tab active" data-tab="demand" onclick="switchTab('demand')">Demand</div>
+    <div class="tab" data-tab="competition" onclick="switchTab('competition')">Competition</div>
+    <div class="tab" data-tab="opportunity" onclick="switchTab('opportunity')">Opportunity</div>
+  </div>
+
+  <div id="tab-demand">
+    <div class="tbl-card">
+      <div class="tbl-head">
+        <div class="tbl-head-t"><i class="fa-solid fa-trending-up" style="color:var(--blue)"></i> Demand validation</div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)" id="demand-count">0 keywords</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <colgroup><col style="width:20%"><col style="width:12%"><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:26%"></colgroup>
+          <thead><tr><th>Keyword</th><th>Category</th><th>Demand</th><th>Searches/mo</th><th>Trend</th><th>Adobe Stock</th></tr></thead>
+          <tbody id="demandBody"><tr><td colspan="6" class="empty">Generate data to see demand metrics</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-competition" style="display:none">
+    <div class="tbl-card">
+      <div class="tbl-head">
+        <div class="tbl-head-t"><i class="fa-solid fa-sword" style="color:var(--coral)"></i> Competition analysis</div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)" id="comp-count">0 keywords</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <colgroup><col style="width:18%"><col style="width:11%"><col style="width:16%"><col style="width:12%"><col style="width:11%"><col style="width:13%"><col style="width:19%"></colgroup>
+          <thead><tr><th>Keyword</th><th>Category</th><th>Competition</th><th>Stock count</th><th>Top sellers</th><th>Saturation</th><th>Search</th></tr></thead>
+          <tbody id="compBody"><tr><td colspan="7" class="empty">Generate data to see competition metrics</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-opportunity" style="display:none">
+    <div class="tbl-card">
+      <div class="tbl-head">
+        <div class="tbl-head-t"><i class="fa-solid fa-star" style="color:var(--amber)"></i> Opportunity ranking</div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)" id="opp-count">0 keywords</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <colgroup><col style="width:5%"><col style="width:18%"><col style="width:11%"><col style="width:12%"><col style="width:12%"><col style="width:22%"><col style="width:20%"></colgroup>
+          <thead><tr><th>#</th><th>Keyword</th><th>Category</th><th>Demand</th><th>Competition</th><th>Opportunity score</th><th>Upload</th></tr></thead>
+          <tbody id="oppBody"><tr><td colspan="7" class="empty">Generate data to see opportunity ranking</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Adobe Stock Trend Tracker · Simulated data for research purposes · <a href="https://stock.adobe.com" target="_blank">stock.adobe.com</a></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><i class="fa-solid fa-circle-check"></i> <span id="toastMsg">Downloaded!</span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const NICHES={
+  vector:['geometric abstract','floral ornament','business icons','tech icons','arrow set','banner template','infographic','map illustration','social media kit','logo template','pattern background','ui kit','flat icons','line art','gradient mesh','frame border'],
+  illustration:['character design','children book','editorial cartoon','fantasy art','vintage poster','watercolor botanical','hand drawn food','travel scene','animal character','sci-fi concept','retro badge','doodle art','comic style','nature scene','folk art','sticker pack'],
+  photo:['aerial cityscape','golden hour landscape','office lifestyle','food photography','fitness workout','family portrait','architecture interior','street photography','nature wildlife','product mockup','travel destination','autumn leaves','beach sunset','mountain hiking','cultural festival','macro flower'],
+  video:['drone footage','time lapse city','slow motion water','bokeh background','loop animation','green screen','corporate b-roll','nature documentary','social media reel','abstract motion','fire loop','sky clouds','ocean waves','night traffic','rain loop','snowfall loop']
+};
+const SURPRISE=['minimal','retro','futuristic','organic','dark mode','pastel','grunge','neon','geometric','floral','industrial','vintage','tropical','urban','celestial','kawaii'];
+const CAT_COLORS={vector:'#3DD68C',illustration:'#A78BFA',photo:'#FF7B6B',video:'#D4A4FF'};
+
+let allData=[];
+let activeCat='all';
+let activeTab='demand';
+let chart=null;
+
+document.querySelectorAll('#catChips .chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    document.querySelectorAll('#catChips .chip').forEach(c=>c.className='chip');
+    const cat=chip.dataset.cat;activeCat=cat;
+    if(cat==='all') chip.className='chip active';
+    else{const m={vector:'cv',illustration:'ci',photo:'cp',video:'cvd'};chip.className='chip '+m[cat]}
+    if(allData.length) renderAll(filteredData());
+  });
+});
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function mkUrl(kw,cat){const q=encodeURIComponent(kw);const t={vector:'vectors',illustration:'illustrations',photo:'images',video:'video'};return`https://stock.adobe.com/search/${t[cat]||'images'}?k=${q}`}
+
+function pushItem(kw,cat){
+  const demand=rnd(20,98),competition=rnd(10,95),searches=rnd(1200,95000);
+  const stockCount=rnd(500,85000),topSellers=rnd(5,120);
+  const trendDir=Math.random()>.35?'up':Math.random()>.5?'flat':'down';
+  const trendPct=rnd(2,38);
+  const opportunity=Math.round(demand*1.4-competition*0.9+Math.random()*8);
+  allData.push({kw,cat,demand,competition,searches,stockCount,topSellers,trendDir,trendPct,opportunity});
+}
+
+function generateData(){
+  const niche=document.getElementById('nicheInput').value.trim().toLowerCase();
+  document.getElementById('surpriseBanner').className='s-banner';
+  allData=[];
+  const cats=activeCat==='all'?['vector','illustration','photo','video']:[activeCat];
+  cats.forEach(cat=>{
+    let pool=[...NICHES[cat]];
+    if(niche) pool=pool.filter(k=>k.includes(niche)).concat(pool.filter(k=>!k.includes(niche)).slice(0,4));
+    const count=activeCat==='all'?rnd(4,6):rnd(8,12);
+    pool.sort(()=>Math.random()-.5).slice(0,Math.min(count,pool.length)).forEach(kw=>{
+      pushItem(niche&&!kw.includes(niche)?`${niche} ${kw}`:kw,cat);
+    });
+  });
+  allData.sort((a,b)=>b.opportunity-a.opportunity);
+  renderAll(filteredData());
+  enableCSV(true);
+}
+
+function surpriseMe(){
+  const pick=SURPRISE[Math.floor(Math.random()*SURPRISE.length)];
+  document.getElementById('nicheInput').value=pick;
+  document.getElementById('surpriseKw').textContent='"'+pick+'"';
+  document.getElementById('surpriseBanner').className='s-banner show';
+  activeCat='all';
+  document.querySelectorAll('#catChips .chip').forEach(c=>c.className='chip');
+  document.querySelector('#catChips .chip[data-cat="all"]').className='chip active';
+  allData=[];
+  ['vector','illustration','photo','video'].forEach(cat=>{
+    NICHES[cat].sort(()=>Math.random()-.5).slice(0,rnd(4,6)).forEach(kw=>{
+      pushItem(kw.includes(pick)?kw:`${pick} ${kw}`,cat);
+    });
+  });
+  allData.sort((a,b)=>b.opportunity-a.opportunity);
+  renderAll(allData);
+  enableCSV(true);
+}
+
+function clearData(){
+  allData=[];
+  document.getElementById('surpriseBanner').className='s-banner';
+  document.getElementById('nicheInput').value='';
+  renderAll([]);enableCSV(false);
+}
+
+function filteredData(){return activeCat==='all'?allData:allData.filter(d=>d.cat===activeCat)}
+
+function renderAll(data){
+  updateMetrics(data);renderScatter(data);
+  renderDemandTable(data);renderCompTable(data);renderOppTable(data);
+}
+
+function updateMetrics(data){
+  document.getElementById('m-total').textContent=data.length||'—';
+  if(!data.length){['m-demand','m-opp','m-comp'].forEach(id=>document.getElementById(id).textContent='—');return}
+  document.getElementById('m-demand').textContent=Math.round(data.reduce((s,d)=>s+d.demand,0)/data.length)+'/100';
+  document.getElementById('m-opp').textContent=data.filter(d=>d.demand>=65&&d.competition<=50).length;
+  document.getElementById('m-comp').textContent=Math.round(data.reduce((s,d)=>s+d.competition,0)/data.length)+'/100';
+}
+
+function renderScatter(data){
+  const canvas=document.getElementById('scatterChart');
+  if(chart){chart.destroy();chart=null}
+  document.getElementById('chartLegend').innerHTML='';
+  if(!data.length){canvas.textContent='No data.';return}
+  const cats=[...new Set(data.map(d=>d.cat))];
+  const datasets=cats.map(cat=>({
+    label:cat.charAt(0).toUpperCase()+cat.slice(1),
+    data:data.filter(d=>d.cat===cat).map(d=>({x:d.competition,y:d.demand,kw:d.kw})),
+    backgroundColor:CAT_COLORS[cat]+'55',borderColor:CAT_COLORS[cat],borderWidth:1.5,pointRadius:6,pointHoverRadius:8
+  }));
+  cats.forEach(cat=>{
+    const el=document.createElement('span');el.className='li';
+    el.innerHTML=`<span class="ld" style="background:${CAT_COLORS[cat]}"></span>${cat.charAt(0).toUpperCase()+cat.slice(1)}`;
+    document.getElementById('chartLegend').appendChild(el);
+  });
+  chart=new Chart(canvas,{type:'scatter',data:{datasets},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.raw.kw} — demand:${ctx.raw.y} comp:${ctx.raw.x}`},
+      backgroundColor:'#1A1E2A',borderColor:'#252A38',borderWidth:1,titleColor:'#E8EAF0',bodyColor:'#8B90A4'}},
+    scales:{
+      x:{min:0,max:105,title:{display:true,text:'Competition →',font:{size:11},color:'#545870'},ticks:{color:'#545870',font:{size:11}},grid:{color:'#1A1E2A'}},
+      y:{min:0,max:105,title:{display:true,text:'↑ Demand',font:{size:11},color:'#545870'},ticks:{color:'#545870',font:{size:11}},grid:{color:'#1A1E2A'}}
+    }
+  }});
+}
+
+function dbadge(d){return d>=70?'<span class="badge bh">HIGH</span>':d>=40?'<span class="badge bm">MED</span>':'<span class="badge bl">LOW</span>'}
+function cbadge(c){return c>=70?'<span class="badge bl">HIGH</span>':c>=40?'<span class="badge bm">MED</span>':'<span class="badge bh">LOW</span>'}
+function catb(cat){return`<span class="badge bcat-${cat}">${cat}</span>`}
+function sbar(v,col){return`<div class="sbar"><div class="sf" style="width:${v}%;background:${col}"></div></div>`}
+function trendHtml(dir,pct){
+  return dir==='up'?`<span class="t-up">↑ +${pct}%</span>`:dir==='down'?`<span class="t-dn">↓ -${pct}%</span>`:`<span class="t-fl">— flat</span>`;
+}
+function al(kw,cat,label){return`<a class="alink" href="${mkUrl(kw,cat)}" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px"></i> ${label}</a>`}
+
+function renderDemandTable(data){
+  const body=document.getElementById('demandBody');
+  document.getElementById('demand-count').textContent=data.length+' keywords';
+  if(!data.length){body.innerHTML='<tr><td colspan="6" class="empty">Generate data to see demand metrics</td></tr>';return}
+  body.innerHTML=[...data].sort((a,b)=>b.demand-a.demand).map(d=>`<tr>
+    <td class="kw-cell" title="${d.kw}">${d.kw}</td>
+    <td>${catb(d.cat)}</td>
+    <td>${dbadge(d.demand)}<br><span style="color:var(--text3);font-size:10px;font-family:var(--mono)">${d.demand}/100</span>${sbar(d.demand,'#4D7EFF')}</td>
+    <td style="font-family:var(--mono)">${d.searches.toLocaleString()}</td>
+    <td style="font-size:12px">${trendHtml(d.trendDir,d.trendPct)}</td>
+    <td>${al(d.kw,d.cat,'View on Adobe Stock')}</td>
+  </tr>`).join('');
+}
+
+function renderCompTable(data){
+  const body=document.getElementById('compBody');
+  document.getElementById('comp-count').textContent=data.length+' keywords';
+  if(!data.length){body.innerHTML='<tr><td colspan="7" class="empty">Generate data to see competition metrics</td></tr>';return}
+  body.innerHTML=[...data].sort((a,b)=>a.competition-b.competition).map(d=>`<tr>
+    <td class="kw-cell" title="${d.kw}">${d.kw}</td>
+    <td>${catb(d.cat)}</td>
+    <td>${cbadge(d.competition)}<br><span style="color:var(--text3);font-size:10px;font-family:var(--mono)">${d.competition}/100</span>${sbar(d.competition,'#FF5B5B')}</td>
+    <td style="font-family:var(--mono)">${d.stockCount.toLocaleString()}</td>
+    <td style="font-family:var(--mono)">${d.topSellers}</td>
+    <td>${d.competition<40?'<span class="badge bh">LOW</span>':d.competition<70?'<span class="badge bm">MOD</span>':'<span class="badge bl">SAT</span>'}</td>
+    <td>${al(d.kw,d.cat,'Search')}</td>
+  </tr>`).join('');
+}
+
+function renderOppTable(data){
+  const sorted=[...data].sort((a,b)=>b.opportunity-a.opportunity);
+  const body=document.getElementById('oppBody');
+  document.getElementById('opp-count').textContent=sorted.length+' keywords';
+  if(!sorted.length){body.innerHTML='<tr><td colspan="7" class="empty">Generate data to see opportunity ranking</td></tr>';return}
+  const maxOpp=Math.max(...sorted.map(d=>d.opportunity));
+  body.innerHTML=sorted.map((d,i)=>`<tr>
+    <td style="color:var(--text3);font-family:var(--mono);font-size:11px">${i+1}</td>
+    <td class="kw-cell" title="${d.kw}">${d.kw}${i===0?' <span class="badge bh" style="font-size:9px">TOP</span>':''}</td>
+    <td>${catb(d.cat)}</td>
+    <td style="font-family:var(--mono);color:${d.demand>=65?'var(--green)':d.demand>=40?'var(--amber)':'var(--red)'};font-weight:600">${d.demand}</td>
+    <td style="font-family:var(--mono);color:${d.competition<=40?'var(--green)':d.competition<=65?'var(--amber)':'var(--red)'};font-weight:600">${d.competition}</td>
+    <td><div style="display:flex;align-items:center;gap:8px"><div class="sbar" style="flex:1;min-width:40px"><div class="sf" style="width:${Math.round(Math.max(0,d.opportunity)/Math.max(maxOpp,1)*100)}%;background:var(--amber)"></div></div><span style="font-family:var(--mono);font-size:11px;color:var(--amber)">${Math.round(d.opportunity)}</span></div></td>
+    <td><a class="alink" href="https://contributor.stock.adobe.com/" target="_blank"><i class="fa-solid fa-upload" style="font-size:9px"></i> Upload here</a></td>
+  </tr>`).join('');
+}
+
+function switchTab(tab){
+  activeTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  ['demand','competition','opportunity'].forEach(t=>document.getElementById('tab-'+t).style.display=t===tab?'':'none');
+}
+function jumpTab(tab){switchTab(tab);document.getElementById('tab-'+tab).scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ── CSV & ZIP ── */
+function enableCSV(on){
+  ['btn-dl-all','btn-dl-demand','btn-dl-comp','btn-dl-opp'].forEach(id=>{
+    document.getElementById(id).disabled=!on;
+  });
+}
+
+function buildDemandCSV(data){
+  const inclLinks=document.getElementById('chk-links').checked;
+  const cols=['keyword','category','demand_score','demand_level','monthly_searches','trend_direction','trend_pct'];
+  if(inclLinks) cols.push('adobe_stock_url');
+  const rows=data.map(d=>{
+    const r=[esc(d.kw),d.cat,d.demand,d.demand>=70?'High':d.demand>=40?'Medium':'Low',d.searches,d.trendDir,d.trendPct];
+    if(inclLinks) r.push(mkUrl(d.kw,d.cat));
+    return r.join(',');
+  });
+  return[cols.join(','),...rows].join('\n');
+}
+function buildCompCSV(data){
+  const inclLinks=document.getElementById('chk-links').checked;
+  const cols=['keyword','category','competition_score','competition_level','stock_count','top_sellers','saturation'];
+  if(inclLinks) cols.push('adobe_stock_url');
+  const rows=data.map(d=>{
+    const sat=d.competition<40?'Low':d.competition<70?'Moderate':'Saturated';
+    const r=[esc(d.kw),d.cat,d.competition,d.competition>=70?'High':d.competition>=40?'Medium':'Low',d.stockCount,d.topSellers,sat];
+    if(inclLinks) r.push(mkUrl(d.kw,d.cat));
+    return r.join(',');
+  });
+  return[cols.join(','),...rows].join('\n');
+}
+function buildOppCSV(data){
+  const inclLinks=document.getElementById('chk-links').checked;
+  const sorted=[...data].sort((a,b)=>b.opportunity-a.opportunity);
+  const cols=['rank','keyword','category','demand_score','competition_score','opportunity_score'];
+  if(inclLinks) cols.push('adobe_stock_url','contributor_url');
+  const rows=sorted.map((d,i)=>{
+    const r=[i+1,esc(d.kw),d.cat,d.demand,d.competition,Math.round(d.opportunity)];
+    if(inclLinks) r.push(mkUrl(d.kw,d.cat),'https://contributor.stock.adobe.com/');
+    return r.join(',');
+  });
+  return[cols.join(','),...rows].join('\n');
+}
+function esc(str){return str.includes(',')||str.includes('"')?`"${str.replace(/"/g,'""')}"`:str}
+
+function triggerDownload(content,filename){
+  const blob=new Blob([content],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadCSV(type){
+  const data=filteredData();
+  if(!data.length) return;
+  const ts=new Date().toISOString().slice(0,10);
+  if(type==='demand') triggerDownload(buildDemandCSV(data),`demand_${ts}.csv`);
+  if(type==='competition') triggerDownload(buildCompCSV(data),`competition_${ts}.csv`);
+  if(type==='opportunity') triggerDownload(buildOppCSV(data),`opportunity_ranking_${ts}.csv`);
+  showToast(`${type}.csv downloaded`);
+}
+
+async function downloadAll(){
+  const data=filteredData();
+  if(!data.length||typeof JSZip==='undefined') return;
+  const ts=new Date().toISOString().slice(0,10);
+  const zip=new JSZip();
+  const inclD=document.getElementById('chk-demand').checked;
+  const inclC=document.getElementById('chk-competition').checked;
+  const inclO=document.getElementById('chk-opportunity').checked;
+  if(inclD) zip.file(`demand_${ts}.csv`,buildDemandCSV(data));
+  if(inclC) zip.file(`competition_${ts}.csv`,buildCompCSV(data));
+  if(inclO) zip.file(`opportunity_ranking_${ts}.csv`,buildOppCSV(data));
+  const blob=await zip.generateAsync({type:'blob'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`adobe_stock_trends_${ts}.zip`;a.click();
+  URL.revokeObjectURL(url);
+  showToast('ZIP downloaded — '+[inclD&&'Demand',inclC&&'Competition',inclO&&'Opportunity'].filter(Boolean).join(', '));
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.className='toast show';
+  setTimeout(()=>t.className='toast',2800);
+}
+</script>
+</body>
+</html>
